@@ -1,0 +1,39 @@
+
+name: AWS OIDC Learning Lab
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  inspect-runner:
+    name: Inspect GitHub Runner
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Display runner information
+        run: |
+          echo "Hello from GitHub Actions!"
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Actor: $GITHUB_ACTOR"
+
+      - name: Display system information
+        run: |
+          echo "Operating System:"
+          uname -a
+
+          echo "Python Version:"
+          python3 --version
+
+          echo "Current Directory:"
+          pwd
+
+          echo "Repository Files:"
+          ls -la
