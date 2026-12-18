@@ -8,32 +8,58 @@ on:
 
   workflow_dispatch:
 
+# Allow the workflow to request an OIDC token
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
-  inspect-runner:
-    name: Inspect GitHub Runner
+  inspect-oidc:
+    name: Inspect GitHub OIDC Token
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Display runner information
+      - name: Display workflow information
         run: |
-          echo "Hello from GitHub Actions!"
           echo "Repository: $GITHUB_REPOSITORY"
           echo "Branch: $GITHUB_REF_NAME"
           echo "Actor: $GITHUB_ACTOR"
 
-      - name: Display system information
+      - name: Request GitHub OIDC JWT
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         run: |
-          echo "Operating System:"
-          uname -a
+          echo "Checking OIDC environment variables"
 
-          echo "Python Version:"
-          python3 --version
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            echo "OIDC request URL is missing"
+            exit 1
+          fi
 
-          echo "Current Directory:"
-          pwd
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ]; then
+            echo "OIDC request token is missing"
+            exit 1
+          fi
 
-          echo "Repository Files:"
-          ls -la
+          echo "OIDC environment variables are available"
+
+          RESPONSE=$(curl -sS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
+
+          JWT=$(echo "$RESPONSE" | jq -r '.value')
+
+          if [ -z "$JWT" ] || [ "$JWT" = "null" ]; then
+            echo "Failed to obtain OIDC token"
+            exit 1
+          fi
+
+          echo "Successfully obtained GitHub OIDC JWT"
+          echo "JWT length: ${#JWT} characters"
+
+          # Never print the actual bearer token.
+          echo "JWT obtained securely."
